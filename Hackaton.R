@@ -10,13 +10,13 @@ library(ggplot2)
 library(scales)
 
 # --- 1. Carga y conteo de fuentes de datos ------------------
-rec_2012_ecobici_csv <- read_csv("Hackaton/csv-source/recorridos-realizados-2012.csv")
-rec_2013_ecobici_csv <- read_csv("Hackaton/csv-source/recorridos-realizados-2013.csv")
-rec_2014_ecobici_csv <- read_csv("Hackaton/csv-source/recorridos-realizados-2014.csv")
-rec_2015_ecobici_csv <- read_csv("Hackaton/csv-source/recorridos-realizados-2015.csv")
-rec_2016_ecobici_csv <- read_csv("Hackaton/csv-source/recorridos-realizados-2016.csv")
-rec_2017_ecobici_csv <- read_csv("Hackaton/csv-source/recorridos-realizados-2017.csv")
-uso_de_bicicletas_en_general_por_anio_csv <- read_csv("Hackaton/csv-source/Conteocicilistas-GCBA.csv")
+rec_2012_ecobici_csv <- read_csv("Hackaton-cs-de-datos-e250/csv-source/recorridos-realizados-2012.csv")
+rec_2013_ecobici_csv <- read_csv("Hackaton-cs-de-datos-e250/csv-source/recorridos-realizados-2013.csv")
+rec_2014_ecobici_csv <- read_csv("Hackaton-cs-de-datos-e250/csv-source/recorridos-realizados-2014.csv")
+rec_2015_ecobici_csv <- read_csv("Hackaton-cs-de-datos-e250/csv-source/recorridos-realizados-2015.csv")
+rec_2016_ecobici_csv <- read_csv("Hackaton-cs-de-datos-e250/csv-source/recorridos-realizados-2016.csv")
+rec_2017_ecobici_csv <- read_csv("Hackaton-cs-de-datos-e250/csv-source/recorridos-realizados-2017.csv")
+uso_de_bicicletas_en_general_por_anio_csv <- read_csv("Hackaton-cs-de-datos-e250/csv-source/Conteocicilistas-GCBA.csv")
 
 # --- 2. Selecciono las columnas de interés ------------------
 rec_2012_ecobici <- rec_2012_ecobici_csv |>
@@ -99,35 +99,14 @@ recorridos_ecobici_anual <- recorridos_ecobici_anual |>
     , dif_gen_i_menos_ecobici_h =  cant_recorridos_anuales_general - dplyr::lag(cant_recorridos_anuales_ecobici, n=1)
     , dif_gen_i_menos_ecobici_j =  cant_recorridos_anuales_general - dplyr::lead(cant_recorridos_anuales_ecobici, n=1)
     , cobertura_pct = round((cant_recorridos_anuales_ecobici /  cant_recorridos_anuales_general) * 100, 1)
-  ) |>
-  drop_na(dif_gen_i_menos_ecobici_i, dif_gen_i_menos_ecobici_h, dif_gen_i_menos_ecobici_j)
-
-recorridos_ecobici_anual
-
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-# -- HAGO UNA PAUSA Y SIGO --
-# # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
-#
+  ) |>   drop_na(dif_gen_i_menos_ecobici_i, dif_gen_i_menos_ecobici_h, dif_gen_i_menos_ecobici_j)
 
 
 
+write_csv(recorridos_ecobici_anual, "./Hackaton-cs-de-datos-e250/resumen_comparativo.csv"
+          # , append = TRUE
+          )
 
-
-cat("\n=== RESUMEN COMPARATIVO ===\n")
-for (i in 1:nrow(resumen)) {
-  f <- resumen[i, ]
-  cat(sprintf(
-    "Año %d | Estimado: %s | Registrado: %s (%s) | Cobertura: %s%%\n",
-    f$anio,
-    format(f$ cant_recorridos_anuales_general, big.mark = ".", scientific = FALSE),
-    format(f$cant_recorridos_anuales_ecobici,   big.mark = ".", scientific = FALSE),
-    f$tipo_dato,
-    ifelse(is.na(f$cobertura_pct), "N/A", f$cobertura_pct)
-  ))
-}
-
-write_csv(resumen, "resumen_comparativo.csv")
-cat("\n✔ Exportada: resumen_comparativo.csv\n")
 
 # --- 5. Gráfico (solo años con recorridos de Ecobici) ------------
 
