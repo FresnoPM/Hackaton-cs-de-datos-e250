@@ -16,7 +16,7 @@ rec_2014_ecobici_csv <- read_csv("Hackaton-cs-de-datos-e250/csv-source/recorrido
 rec_2015_ecobici_csv <- read_csv("Hackaton-cs-de-datos-e250/csv-source/recorridos-realizados-2015.csv")
 rec_2016_ecobici_csv <- read_csv("Hackaton-cs-de-datos-e250/csv-source/recorridos-realizados-2016.csv")
 rec_2017_ecobici_csv <- read_csv("Hackaton-cs-de-datos-e250/csv-source/recorridos-realizados-2017.csv")
-uso_de_bicicletas_en_general_por_anio_csv <- read_csv("Hackaton-cs-de-datos-e250/csv-source/Conteocicilistas-GCBA.csv")
+uso_de_bicicletas_en_general_por_anio_csv <- read_csv("./Hackaton-cs-de-datos-e250/csv-source/Conteocicilistas-GCBA.csv")
 
 # --- 2. Selecciono las columnas de interés ------------------
 rec_2012_ecobici <- rec_2012_ecobici_csv |>
@@ -89,55 +89,56 @@ recorridos_general_anual <- uso_de_bicicletas_en_general_por_anio_csv |>
 recorridos_ecobici_anual <-
   bind_rows(rec_2012_ecobici, rec_2013_ecobici, rec_2014_ecobici, rec_2015_ecobici, rec_2016_ecobici, rec_2017_ecobici)
 
-recorridos_ecobici_anual <-
+recorridos_totales_anual <-
   merge(x = recorridos_ecobici_anual, y = recorridos_general_anual, by = "anio", all = TRUE)
 
+
 # --- 4. Agrego datos comparativos ------------------------------
-recorridos_ecobici_anual <- recorridos_ecobici_anual |>
+recorridos_totales_anual <- recorridos_totales_anual |>
   mutate(
-      dif_gen_i_menos_ecobici_i  = cant_recorridos_anuales_general - cant_recorridos_anuales_ecobici
-    , dif_gen_i_menos_ecobici_h =  cant_recorridos_anuales_general - dplyr::lag(cant_recorridos_anuales_ecobici, n=1)
-    , dif_gen_i_menos_ecobici_j =  cant_recorridos_anuales_general - dplyr::lead(cant_recorridos_anuales_ecobici, n=1)
-    , cobertura_pct = round((cant_recorridos_anuales_ecobici /  cant_recorridos_anuales_general) * 100, 1)
-  ) |>   drop_na(dif_gen_i_menos_ecobici_i, dif_gen_i_menos_ecobici_h, dif_gen_i_menos_ecobici_j)
+      dif_gen_i_menos_ecobici_i  =
+        cant_recorridos_anuales_general
+        - cant_recorridos_anuales_ecobici
+
+    , dif_gen_i_menos_ecobici_h =
+        cant_recorridos_anuales_general
+        - dplyr::lag(cant_recorridos_anuales_ecobici, n=1)
+
+    , dif_gen_i_menos_ecobici_j =
+        cant_recorridos_anuales_general
+        - dplyr::lead(cant_recorridos_anuales_ecobici, n=1)
+
+    , variacion_recorridos_generales_anual =
+        cant_recorridos_anuales_general -
+        dplyr::lag(cant_recorridos_anuales_general, n=1)
+
+    , cobertura_pct =
+        round((cant_recorridos_anuales_ecobici /  cant_recorridos_anuales_general) * 100, 1)
+  )
+
+
+# Exporto los datos que contienen varios NA a un CSV para tenerlo de respaldo
+
+write_csv(recorridos_totales_anual, "./Hackaton-cs-de-datos-e250/resumen_comparativo.csv")
+
+# Filtro las filas que tienen NAs molestos
+
+recorridos_totales_anual <- recorridos_totales_anual |>
+  filter(!is.na(cant_recorridos_anuales_general), !is.na(cant_recorridos_anuales_ecobici))
+
+
+# Plots
+
+ggplot(recorridos_totales_anual) +
+  geom_line(aes(x=anio,y=dif_gen_i_menos_ecobici_i),color='red', size = 1) +
+  geom_line(aes(x=anio,y=dif_gen_i_menos_ecobici_h),color='blue', size = 1) +
+  geom_line(aes(x=anio,y=dif_gen_i_menos_ecobici_j),color='black', size = 1) +
+  ylab('diferencias')+xlab('año')
 
 
 
-write_csv(recorridos_ecobici_anual, "./Hackaton-cs-de-datos-e250/resumen_comparativo.csv"
-          # , append = TRUE
-          )
-
-
-# --- 5. Gráfico (solo años con recorridos de Ecobici) ------------
-
-datos_grafico <- comparacion %>%
-  filter(tipo_dato == "Ecobici") %>%
-  select(anio,  cant_recorridos_anuales_general, cant_recorridos_anuales_ecobici) %>%
-  pivot_longer(
-    cols      = c( cant_recorridos_anuales_general, cant_recorridos_anuales_ecobici),
-    names_to  = "tipo",
-    values_to = "cantidad"
-  ) %>%
-  mutate(tipo = recode(tipo,
-                       " cant_recorridos_anuales_general" = "Estimación anual",
-                       "cant_recorridos_anuales_ecobici"   = "Recorridos EcoBici"
-  ))
-
-grafico <- ggplot(datos_grafico, aes(x = factor(anio), y = cantidad, fill = tipo)) +
-  geom_bar(stat = "identity", position = "dodge", width = 0.7) +
-  scale_y_continuous(labels = label_comma(big.mark = ".", decimal.mark = ",")) +
-  scale_fill_manual(values = c(
-    "Estimación anual"   = "#2196F3",
-    "Recorridos EcoBici" = "#4CAF50"
-  )) +
-  labs(
-    title    = "Viajes estimados vs recorridos EcoBici",
-    subtitle = "Ciudad de Buenos Aires",
-    x = "Año", y = "Cantidad de viajes", fill = NULL,
-    caption  = "Fuente: datos abiertos GCBA"
-  ) +
-  theme_minimal(base_size = 13) +
-  theme(legend.position = "top", plot.title = element_text(face = "bold"))
-
-ggsave("grafico_comparacion_viajes.png", grafico, width = 10, height = 6, dpi = 150)
-cat("✔ Exportado: grafico_comparacion_viajes.png\n")
+ggplot( recorridos_totales_anual, aes( x = anio) ) +
+  geom_line(aes(y = variacion_recorridos_generales_anual, color = 'green', size = 1)) +
+  geom_line(aes(y = cant_recorridos_anuales_general, color = 'blue', size = 1))  +
+  geom_line(aes(y = cant_recorridos_anuales_ecobici, color = 'red', size = 1)) +
+  labs(title = 'variacion por año', x = 'Anio', y = 'Recorridos')
